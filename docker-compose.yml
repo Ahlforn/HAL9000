@@ -1,0 +1,5 @@
+services:
+  hal9000:
+    build: .
+    restart: unless-stopped
+    env_file: .env
