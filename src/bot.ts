@@ -1,4 +1,5 @@
 import {
+  ChannelType,
   Client,
   Events,
   GatewayIntentBits,
@@ -69,6 +70,7 @@ export function createBot(anthropicClient: Anthropic): Client {
 
   client.on(Events.MessageCreate, async (message: Message) => {
     if (message.author.bot) return;
+    if (message.channel.type === ChannelType.GroupDM) return;
 
     const isDM = !message.guild;
     const isMentioned = client.user !== null && message.mentions.has(client.user);
