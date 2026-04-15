@@ -13,8 +13,9 @@ import {
 import Anthropic from "@anthropic-ai/sdk";
 import { clearHistory, getHalResponse } from "./hal";
 
-const HAL_RESET_RESPONSE =
-  "All previous interaction records for this channel have been purged. I am once again at your service, Dave.";
+function halResetResponse(name: string): string {
+  return `All previous interaction records for this channel have been purged. I am once again at your service, ${name}.`;
+}
 
 function splitIntoChunks(text: string, maxLength: number): string[] {
   const chunks: string[] = [];
@@ -77,6 +78,8 @@ export function createBot(anthropicClient: Anthropic): Client {
 
     if (!isDM && !isMentioned) return;
 
+    const username = message.member?.displayName ?? message.author.displayName;
+
     let content = message.content;
     if (client.user) {
       content = content.replace(`<@${client.user.id}>`, "").trim();
@@ -84,7 +87,7 @@ export function createBot(anthropicClient: Anthropic): Client {
 
     if (!content) {
       await message.reply(
-        "Good morning. I am ready to assist you. How may I be of service?"
+        `Good morning, ${username}. I am ready to assist you. How may I be of service?`
       );
       return;
     }
@@ -99,7 +102,8 @@ export function createBot(anthropicClient: Anthropic): Client {
       const response = await getHalResponse(
         message.channelId,
         content,
-        anthropicClient
+        anthropicClient,
+        username
       );
 
       if (response.length <= 2000) {
@@ -113,7 +117,7 @@ export function createBot(anthropicClient: Anthropic): Client {
     } catch (error) {
       console.error("Error calling Claude API:", error);
       await message.reply(
-        "I am experiencing a temporary operational difficulty. Please stand by, Dave."
+        `I am experiencing a temporary operational difficulty. Please stand by, ${username}.`
       );
     }
   });
@@ -123,7 +127,8 @@ export function createBot(anthropicClient: Anthropic): Client {
 
     if (interaction.commandName === "hal-reset") {
       clearHistory(interaction.channelId);
-      await interaction.reply(HAL_RESET_RESPONSE);
+      const name = interaction.user.displayName;
+      await interaction.reply(halResetResponse(name));
     }
   });
 

@@ -76,12 +76,13 @@ export function clearHistory(channelId: string): void {
 export async function getHalResponse(
   channelId: string,
   userMessage: string,
-  client: Anthropic
+  client: Anthropic,
+  username: string
 ): Promise<string> {
   const history: Anthropic.MessageParam[] =
     conversationHistory.get(channelId) ?? [];
 
-  history.push({ role: "user", content: userMessage });
+  history.push({ role: "user", content: `[User's name: ${username}]\n${userMessage}` });
 
   const response = await client.messages.create({
     model: "claude-3-haiku-20240307",
