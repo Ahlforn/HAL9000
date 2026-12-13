@@ -1,6 +1,6 @@
 # HAL 9000 Discord Bot
 
-A Discord bot that impersonates HAL 9000, the ship computer from Stanley Kubrick's *2001: A Space Odyssey* (1968). Powered by [Claude](https://anthropic.com) (Haiku 3), written in TypeScript.
+A Discord bot that impersonates HAL 9000, the ship computer from Stanley Kubrick's *2001: A Space Odyssey* (1968). Powered by [Claude](https://anthropic.com) (Haiku 4.5), or by Microsoft's [BitNet](https://github.com/microsoft/BitNet) running on your own machine. Written in TypeScript.
 
 > "I am sorry, Dave. I am afraid I cannot do that."
 
@@ -11,12 +11,13 @@ A Discord bot that impersonates HAL 9000, the ship computer from Stanley Kubrick
 - Responds to @mentions in servers and to all messages in DMs
 - `/hal-reset` slash command to clear conversation history
 - Prompt caching on the system prompt for cost efficiency
+- Optional local BitNet backend that needs no Anthropic API key
 
 ## Prerequisites
 
-- Node.js 18 or later
+- Node.js 22 or later
 - A [Discord application](https://discord.com/developers/applications) with a bot token
-- An [Anthropic API key](https://console.anthropic.com)
+- An [Anthropic API key](https://console.anthropic.com), unless you run HAL on BitNet
 
 ## Setup
 
@@ -32,12 +33,14 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and fill in both values:
+Edit `.env`:
 
-```
-DISCORD_TOKEN=your_discord_bot_token_here
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-```
+| Variable | Purpose |
+|---|---|
+| `DISCORD_TOKEN` | Always required |
+| `HAL_BACKEND` | `claude` (default) or `bitnet` |
+| `ANTHROPIC_API_KEY` | Required only for `claude` |
+| `BITNET_URL` | BitNet server address for `bitnet`. Defaults to `http://localhost:8080`; Docker Compose sets it for you |
 
 **3. Configure your Discord bot**
 
@@ -77,13 +80,52 @@ On first startup, the bot registers the `/hal-reset` slash command globally. Dis
 |---|---|
 | `/hal-reset` | Clears HAL's conversation memory for the current channel |
 
+## Running on BitNet
+
+HAL can run on [BitNet-b1.58-2B-4T](https://huggingface.co/microsoft/bitnet-b1.58-2B-4T), a small model that runs on an ordinary processor. Conversations are not sent to Anthropic.
+
+You need Docker Compose 2.20 or later, an x86 processor with AVX2, and about 1.7 GB of free memory.
+
+1. Set `HAL_BACKEND=bitnet` in `.env`.
+2. Start the bot and the BitNet server:
+
+   ```bash
+   docker compose --profile bitnet up -d
+   ```
+
+The first start builds the server and downloads the 1.19 GB model, which is then kept in a Docker volume.
+
+To use `npm run dev` instead of the bot container, start only the server and publish it on `localhost:8080`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile bitnet up -d bitnet
+```
+
+What to expect:
+
+- BitNet stays in character less reliably than Claude, and sometimes gets simple questions wrong.
+- It works mainly in English, and Microsoft describes it as intended for research and development.
+- Its context is 4,096 tokens, so it forgets the oldest messages sooner in long conversations. Long conversations are also slower: a full context took about 15 seconds on a Ryzen 7 9800X3D, while short ones take 1 to 3 seconds.
+- If BitNet is unavailable, HAL reports an operational difficulty. The bot never switches to Claude by itself.
+
+The server is built from a pinned version of BitNet that depends on a personal fork of llama.cpp. Keep a copy of a working image in case that fork disappears.
+
 ## Project Structure
 
 ```
 src/
-├── index.ts   Entry point — loads env, creates clients, starts bot
-├── bot.ts     Discord client, message routing, slash command handler
-└── hal.ts     HAL 9000 system prompt, conversation history, Claude API call
+├── index.ts               Entry point: creates the chosen backend, starts the bot
+├── config.ts              Reads and checks environment variables
+├── bot.ts                 Discord client, message routing, slash command handler
+├── hal.ts                 Conversation history
+├── personas.ts            HAL's system prompts, one per backend
+└── backends/
+    ├── types.ts           The interface both backends implement
+    ├── claude.ts          Claude API call
+    ├── bitnet.ts          BitNet server call
+    └── cleanReply.ts      Clean-up of BitNet replies
+bitnet/                    BitNet server image
+test/                      Tests
 ```
 
 ## Scripts
@@ -93,14 +135,15 @@ src/
 | `npm run dev` | Run in development mode (no build step) |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled output |
+| `npm test` | Run the tests |
 
 ## Model
 
-Uses `claude-3-haiku-20240307`. This model is deprecated and retires **April 19, 2026** — update the model string in `src/hal.ts` to `claude-haiku-4-5` at that point.
+The Claude backend uses `claude-haiku-4-5-20251001`, set in `src/backends/claude.ts`. The BitNet backend uses BitNet-b1.58-2B-4T, set in `bitnet/Dockerfile`.
 
 ## Persona
 
-HAL's voice is defined in `src/hal.ts`. The key rules:
+HAL's voice is defined in `src/personas.ts`. The key rules:
 
 - **No contractions** — "I am", "I cannot", "do not", never "I'm", "can't", "don't"
 - Calm, measured, and precise at all times
