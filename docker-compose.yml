@@ -5,16 +5,12 @@ services:
     env_file: .env
     environment:
       BITNET_URL: http://bitnet:8080
-    depends_on:
-      bitnet:
-        condition: service_healthy
-        required: false
 
   bitnet:
     build: ./bitnet
-    profiles: [bitnet]
     restart: unless-stopped
     volumes:
+      # The model is downloaded here on first start and kept across deployments.
       - bitnet-models:/models
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]

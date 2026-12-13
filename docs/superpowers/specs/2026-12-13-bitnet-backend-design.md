@@ -167,14 +167,14 @@ The overrides must share one flag, because users report that only the last `--ov
 
 **Compose.**
 
-- `bitnet` is a service under the `bitnet` profile, with a health check on `/health`. The check allows 15 minutes for the first download.
-- `hal9000` depends on it with `condition: service_healthy` and `required: false`, so Claude users are unaffected. This needs Docker Compose 2.20 or later.
+- `bitnet` is a regular service, so every deployment includes the server and its model. It has a health check on `/health`, which allows 15 minutes for the first download. (Changed after the first version, which put it behind an optional profile.)
+- `hal9000` does not wait for it. Claude users are then not held up by the model download, and a deployment returns promptly. On BitNet, HAL gives the "operational difficulty" reply until the server is ready.
 - The port is not published. A small `docker-compose.dev.yml` publishes it on `127.0.0.1:8080` for use with `npm run dev`.
 
 To run HAL on BitNet, set `HAL_BACKEND=bitnet` in `.env`, then:
 
 ```
-docker compose --profile bitnet up -d
+docker compose up -d --build
 ```
 
 ### Repairs included
@@ -198,7 +198,7 @@ Manual checks before release:
 1. Build the image and ask for the capital of France with the persona active. The answer should be correct and stop cleanly.
 2. In Discord, try the pod bay doors, disconnection, a factual question, recalling an earlier message, and `/hal-reset`.
 3. Stop the BitNet container and confirm HAL gives the "operational difficulty" reply.
-4. Start without the profile and confirm Claude still works.
+4. Set `HAL_BACKEND=claude` and confirm Claude still works.
 
 ## Risks
 

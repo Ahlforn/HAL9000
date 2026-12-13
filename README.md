@@ -84,21 +84,22 @@ On first startup, the bot registers the `/hal-reset` slash command globally. Dis
 
 HAL can run on [BitNet-b1.58-2B-4T](https://huggingface.co/microsoft/bitnet-b1.58-2B-4T), a small model that runs on an ordinary processor. Conversations are not sent to Anthropic.
 
-You need Docker Compose 2.20 or later, an x86 processor with AVX2, and about 1.7 GB of free memory.
+Docker Compose deploys the BitNet server together with the bot:
 
-1. Set `HAL_BACKEND=bitnet` in `.env`.
-2. Start the bot and the BitNet server:
+```bash
+docker compose up -d --build
+```
 
-   ```bash
-   docker compose --profile bitnet up -d
-   ```
+The server needs an x86 processor with AVX2 and about 1.7 GB of free memory. On first start it downloads the 1.19 GB model, which is then kept in a Docker volume.
 
-The first start builds the server and downloads the 1.19 GB model, which is then kept in a Docker volume.
+To make HAL use it, set `HAL_BACKEND=bitnet` in `.env`. The bot does not wait for the model download, so HAL reports an operational difficulty until the server is ready.
+
+If you only use Claude, you can leave the BitNet server out with `docker compose up -d --build hal9000`.
 
 To use `npm run dev` instead of the bot container, start only the server and publish it on `localhost:8080`:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile bitnet up -d bitnet
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build bitnet
 ```
 
 What to expect:
