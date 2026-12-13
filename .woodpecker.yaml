@@ -1,0 +1,37 @@
+when:
+  - event: pull_request
+  - event: push
+    branch: master
+
+concurrency: 1
+
+# Full history: the deploy step fetches the commit from this clone.
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+      depth: 0
+
+# The image and build commands match the Dockerfile. The bitnet/ image is
+# not built here: it compiles llama.cpp and takes a long time.
+steps:
+  - name: check
+    image: node:22-alpine
+    commands:
+      - npm ci
+      - npm run build
+      - npm test
+
+  # Needs the repository to be Trusted in Woodpecker (host volumes).
+  - name: deploy
+    image: docker:29-cli
+    commands:
+      - sh /deploy.sh /home/hiromi/docker/HAL9000
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/hiromi/docker/woodpecker/deploy.sh:/deploy.sh:ro
+      - /home/hiromi/docker/HAL9000:/home/hiromi/docker/HAL9000
+    when:
+      - event: push
+        branch: master
