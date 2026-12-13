@@ -10,7 +10,7 @@ import {
   type Interaction,
   type Message,
 } from "discord.js";
-import Anthropic from "@anthropic-ai/sdk";
+import type { ChatBackend } from "./backends/types";
 import { clearHistory, getHalResponse } from "./hal";
 
 function halResetResponse(name: string): string {
@@ -40,7 +40,7 @@ function splitIntoChunks(text: string, maxLength: number): string[] {
   return chunks;
 }
 
-export function createBot(anthropicClient: Anthropic): Client {
+export function createBot(backend: ChatBackend): Client {
   const client = new Client({
     intents: [
       GatewayIntentBits.Guilds,
@@ -102,7 +102,7 @@ export function createBot(anthropicClient: Anthropic): Client {
       const response = await getHalResponse(
         message.channelId,
         content,
-        anthropicClient,
+        backend,
         username
       );
 
@@ -115,7 +115,7 @@ export function createBot(anthropicClient: Anthropic): Client {
         }
       }
     } catch (error) {
-      console.error("Error calling Claude API:", error);
+      console.error(`Error calling ${backend.name}:`, error);
       await message.reply(
         `I am experiencing a temporary operational difficulty. Please stand by, ${username}.`
       );

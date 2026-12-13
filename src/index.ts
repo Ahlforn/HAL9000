@@ -1,5 +1,6 @@
 import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
+import { createClaudeBackend } from "./backends/claude";
 import { createBot } from "./bot";
 
 if (!process.env.DISCORD_TOKEN) {
@@ -16,4 +17,4 @@ const anthropicClient = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-createBot(anthropicClient);
+createBot(createClaudeBackend(anthropicClient));
