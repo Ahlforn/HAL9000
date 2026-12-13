@@ -40,6 +40,11 @@ function splitIntoChunks(text: string, maxLength: number): string[] {
   return chunks;
 }
 
+// Replying fails if, for example, the user has deleted their message.
+function logReplyError(error: unknown): void {
+  console.error("Could not reply on Discord:", error);
+}
+
 export function createBot(backend: ChatBackend): Client {
   const client = new Client({
     intents: [
@@ -86,9 +91,11 @@ export function createBot(backend: ChatBackend): Client {
     }
 
     if (!content) {
-      await message.reply(
-        `Good morning, ${username}. I am ready to assist you. How may I be of service?`
-      );
+      await message
+        .reply(
+          `Good morning, ${username}. I am ready to assist you. How may I be of service?`
+        )
+        .catch(logReplyError);
       return;
     }
 
@@ -116,9 +123,11 @@ export function createBot(backend: ChatBackend): Client {
       }
     } catch (error) {
       console.error(`Error calling ${backend.name}:`, error);
-      await message.reply(
-        `I am experiencing a temporary operational difficulty. Please stand by, ${username}.`
-      );
+      await message
+        .reply(
+          `I am experiencing a temporary operational difficulty. Please stand by, ${username}.`
+        )
+        .catch(logReplyError);
     }
   });
 

@@ -19,10 +19,13 @@ export function createClaudeBackend(client: Anthropic): ChatBackend {
         messages: [...messages],
       });
 
-      return response.content
+      const reply = response.content
         .filter((block): block is Anthropic.TextBlock => block.type === "text")
         .map((block) => block.text)
         .join("");
+      // The API rejects a history that contains an empty message.
+      if (!reply.trim()) throw new Error("Claude returned an empty reply");
+      return reply;
     },
   };
 }

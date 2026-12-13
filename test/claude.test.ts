@@ -34,3 +34,14 @@ test("sends the same request as before", async () => {
     messages: [{ role: "user", content: "Hello" }],
   });
 });
+
+test("rejects an empty reply", async () => {
+  const client = {
+    messages: { create: async () => ({ content: [] }) },
+  } as unknown as Anthropic;
+
+  await assert.rejects(
+    createClaudeBackend(client).respond([{ role: "user", content: "Hello" }]),
+    /empty reply/
+  );
+});

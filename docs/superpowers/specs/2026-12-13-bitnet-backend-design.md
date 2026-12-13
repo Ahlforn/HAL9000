@@ -159,7 +159,9 @@ The bot logs the active backend at startup. It does not require BitNet to be rea
 - SHA-256: `4221b252fdd5fd25e15847adfeb5ee88886506ba50b8a34548374492884c2162`.
 - Download to a temporary name, verify, then rename. On a mismatch, delete it and exit with an error. Later starts skip the download.
 
-**Server flags.** `-c 4096 -np 1 --jinja --chat-template-file <template> --override-kv tokenizer.ggml.eos_token_id=int:128009,tokenizer.ggml.pre=str:llama-bpe`
+**Server flags.** `-c 4096 -np 1 --cache-ram 0 --jinja --chat-template-file <template> --override-kv tokenizer.ggml.eos_token_id=int:128009,tokenizer.ggml.pre=str:llama-bpe`
+
+`--cache-ram 0` stops the server from keeping old prompts in memory, up to 8 GB by default. Without it, memory grew by about 200 MB for each additional long conversation.
 
 The overrides must share one flag, because users report that only the last `--override-kv` is kept. The template is the `chat_template` value from `tokenizer_config.json` in `microsoft/bitnet-b1.58-2B-4T`. The one inside the model file drops system messages, and the persona with them.
 
