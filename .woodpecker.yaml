@@ -13,8 +13,9 @@ clone:
       partial: false
       depth: 0
 
-# The image and build commands match the Dockerfile. The bitnet/ image is
-# not built here: it compiles llama.cpp and takes a long time.
+# The image and build commands match the Dockerfile. The check step does not
+# build the bitnet/ image: it compiles llama.cpp and takes a long time. The
+# deploy step builds it, and Docker reuses the result until bitnet/ changes.
 steps:
   - name: check
     image: node:22-alpine

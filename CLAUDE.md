@@ -94,7 +94,7 @@ Minimum permissions: `Send Messages`, `Read Message History`
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled output (`node dist/index.js`) |
 | `npm test` | Run the tests in `test/` with Node's built-in runner (Node 22 or later) |
-| `docker compose --profile bitnet up -d` | Run the bot together with the BitNet server |
+| `docker compose up -d --build` | Deploy the bot together with the BitNet server and its model |
 
 ## Dependencies
 
